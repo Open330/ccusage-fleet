@@ -1,5 +1,7 @@
 # ccusage-fleet
 
+[![CI](https://github.com/Open330/ccusage-fleet/actions/workflows/ci.yml/badge.svg)](https://github.com/Open330/ccusage-fleet/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/ccusage-fleet?logo=npm)](https://www.npmjs.com/package/ccusage-fleet) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Run [ccusage](https://github.com/ccusage/ccusage) on local and SSH-connected machines, then aggregate daily, weekly, or monthly usage reports into one view.
 
 ```bash
@@ -145,3 +147,6 @@ npm test
 ## License
 
 MIT
+
+---
+<p align="center"><sub>Part of <a href="https://github.com/Open330">Open330</a> · open source tools for AI-agent workflows · <a href="https://open330.github.io">open330.github.io</a></sub></p>
