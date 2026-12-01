@@ -8,7 +8,7 @@ Run [ccusage](https://github.com/ccusage/ccusage) on local and SSH-connected mac
 npx ccusage-fleet daily --hosts localhost,rtzr,jiun-mbp,jiun-mini
 ```
 
-ccusage-fleet executes ccusage independently on every host and transfers only aggregated JSON over SSH. Claude, Codex, OpenCode, and the other agents supported by ccusage are detected on each machine without copying raw conversation transcripts.
+ccusage-fleet executes ccusage independently on every host and transfers only aggregated JSON over SSH. Claude, Codex, OpenCode, Antigravity, and the other agents supported by ccusage are detected on each machine without copying raw conversation transcripts.
 
 ## Requirements
 
@@ -122,7 +122,7 @@ ccusage-fleet prints a `Note:` line under the table whenever the report needs th
 
 - how much of the total is cache reads
 - models with no entry in the pricing table, which count as `$0` and make the reported cost a lower bound
-- reasoning tokens that ccusage folds into total tokens without a column of their own
+- tokens an agent logged only as part of a total (such as reasoning or tool-use tokens), which ccusage counts in total tokens without a column of their own
 
 Costs are list-price estimates from ccusage's pricing table, not billed amounts, and they are meaningless on subscription plans. Pricing is fetched online by default so that recently released models are priced; `--offline` uses the snapshot bundled with ccusage instead, which reports `$0` for any model newer than that snapshot.
 
@@ -135,6 +135,20 @@ By default, reachable hosts are reported even when another host fails. Add `--st
 Raw agent logs stay on their original machines; only ccusage's aggregated JSON is transferred. This protects prompt and response content and keeps network traffic small.
 
 Because aggregation happens after each machine has produced a summary, identical transcripts copied between machines cannot be deduplicated across hosts. Do not sync the same agent log directory to multiple fleet members unless you intentionally want both copies counted.
+
+### Telemetry
+
+ccusage 20.1.0 and later send a daily usage ping (version, OS, CPU architecture, command name, and a random installation ID) to `telemetry.ccusage.com`. ccusage-fleet consumes ccusage's output itself and never echoes it, so ccusage's first-run notice would never be shown. ccusage-fleet therefore runs ccusage with `CCUSAGE_TELEMETRY_DISABLED=1` and `DO_NOT_TRACK=1` on every host: through the child environment locally, and through `env` inside the remote SSH command, because OpenSSH does not forward local environment variables. `--dry-run` shows the exact remote command.
+
+This only covers runs started by ccusage-fleet. To stop pings from ccusage runs you start yourself, run `npx ccusage telemetry disable` on each machine.
+
+### Network access
+
+- SSH to the configured hosts.
+- On SSH hosts, `npx --yes ccusage@<version>` downloads ccusage from the npm registry. The version is pinned exactly to the bundled dependency so that every host runs the same, reviewed release; avoid ranges or `latest` in `--ccusage-version`.
+- Unless `--offline` is set, ccusage fetches its pricing table from `raw.githubusercontent.com`.
+
+Configuration files are discovered in the current directory, so only run ccusage-fleet from directories you trust: a config file there can choose the SSH hosts and the ccusage version that runs on them.
 
 ## Development
 

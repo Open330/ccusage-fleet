@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fleetNotes, reasoningDrift, unpricedModels } from '../src/insights.js';
+import { fleetNotes, unclassifiedTokens, unpricedModels } from '../src/insights.js';
 
 function fleetWith(totals) {
   return { command: 'daily', daily: [], totals };
@@ -28,17 +28,17 @@ test('flags models that moved tokens but carry no price', () => {
 });
 
 test('reports the gap between total tokens and the visible columns', () => {
-  assert.equal(reasoningDrift(totals), 0);
-  assert.equal(reasoningDrift({ ...totals, totalTokens: 1_002_500 }), 2_500);
+  assert.equal(unclassifiedTokens(totals), 0);
+  assert.equal(unclassifiedTokens({ ...totals, totalTokens: 1_002_500 }), 2_500);
 });
 
-test('explains cache-read share, unpriced models, and reasoning tokens', () => {
+test('explains cache-read share, unpriced models, and unclassified tokens', () => {
   const notes = fleetNotes(fleetWith({ ...totals, totalTokens: 1_002_500 }), { offline: true });
   assert.equal(notes.length, 3);
   assert.match(notes[0], /Cache reads are 95\.8% of Total Tokens/);
   assert.match(notes[1], /1 model\(s\) have no pricing data and count as \$0 \(51\.9% of tokens\): new-model 520\.5K/);
   assert.match(notes[1], /Re-run with --online/);
-  assert.match(notes[2], /2\.5K tokens .* are reasoning tokens/);
+  assert.match(notes[2], /2\.5K tokens .* in no Input\/Output\/Cache column/);
 });
 
 test('omits the --online hint when pricing is already fetched online', () => {

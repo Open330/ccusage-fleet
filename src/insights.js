@@ -17,9 +17,10 @@ export function unpricedModels(totals) {
     .sort((a, b) => b.tokens - a.tokens);
 }
 
-// ccusage folds agent-specific reasoning tokens into totalTokens without giving
-// them a column of their own, so the visible columns can add up to slightly less.
-export function reasoningDrift(totals) {
+// Some agents log part of their usage only as a total (reasoning, tool-use
+// prompts, ...). Since ccusage 20.1.0 that unclassified residual counts towards
+// totalTokens only, so the visible columns can add up to slightly less.
+export function unclassifiedTokens(totals) {
   return number(totals?.totalTokens) - componentSum(totals);
 }
 
@@ -56,11 +57,12 @@ export function fleetNotes(fleet, settings = {}) {
     }
   }
 
-  const drift = reasoningDrift(totals);
+  const drift = unclassifiedTokens(totals);
   if (drift !== 0) {
     notes.push(
-      `${compact(drift)} tokens (${((Math.abs(drift) / totalTokens) * 100).toFixed(4)}%) are reasoning tokens `
-      + 'counted in Total Tokens but not in the Input/Output/Cache columns.',
+      `${compact(drift)} tokens (${((Math.abs(drift) / totalTokens) * 100).toFixed(4)}%) are counted in Total Tokens `
+      + 'but in no Input/Output/Cache column: agents logged them only as part of a total '
+      + '(for example reasoning or tool-use tokens).',
     );
   }
 

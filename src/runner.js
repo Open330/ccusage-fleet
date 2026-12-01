@@ -4,6 +4,17 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
+// ccusage 20.1.0+ sends a daily usage ping (version, OS, arch, command, random
+// install ID). The fleet consumes ccusage's output itself and never echoes it,
+// so ccusage's first-run notice would never reach the user; opt out on every
+// host instead. Both variables are documented
+// upstream: CCUSAGE_TELEMETRY_DISABLED is ccusage's own switch, DO_NOT_TRACK
+// is the generic convention it also honors.
+export const TELEMETRY_OPT_OUT_ENV = Object.freeze({
+  CCUSAGE_TELEMETRY_DISABLED: '1',
+  DO_NOT_TRACK: '1',
+});
+
 export function shellQuote(value) {
   return `'${String(value).replaceAll("'", `'\\''`)}'`;
 }
@@ -36,7 +47,10 @@ export function buildHostCommand(host, settings) {
     };
   }
 
-  const remoteTokens = ['npx', '--yes', `ccusage@${settings.ccusageVersion}`, ...ccusageArgs];
+  // OpenSSH does not forward local environment variables, so the opt-out has
+  // to travel inside the remote command. `env` works in both branches below.
+  const optOut = Object.entries(TELEMETRY_OPT_OUT_ENV).map(([key, value]) => `${key}=${value}`);
+  const remoteTokens = ['env', ...optOut, 'npx', '--yes', `ccusage@${settings.ccusageVersion}`, ...ccusageArgs];
   const ccusageCommand = remoteTokens.map(shellQuote).join(' ');
   // OpenSSH runs a non-login shell, while Node version managers commonly add
   // npx only from the user's interactive shell profile. Prefer the clean PATH,
@@ -64,7 +78,7 @@ export function spawnCapture(command, args, timeoutMs) {
   return new Promise((resolve, reject) => {
     const startedAt = Date.now();
     const child = spawn(command, args, {
-      env: { ...process.env, NO_COLOR: '1' },
+      env: { ...process.env, NO_COLOR: '1', ...TELEMETRY_OPT_OUT_ENV },
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
